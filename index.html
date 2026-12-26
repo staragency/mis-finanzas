@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mis Finanzas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Finanzas personales en tu iPhone: billetera, flujo por cortes, tarjetas, préstamos y presupuesto. Los datos se guardan solo en el teléfono." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+  <meta name="theme-color" content="#050506" />
+  <meta name="color-scheme" content="dark" />
+  <!-- La app no se conecta a ningún servidor: solo puede cargar sus propios archivos -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+  <!-- iPhone: pantalla completa, nombre e ícono -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mis Finanzas" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+<div id="bootLoader" role="status" aria-live="polite">
+  <div>
+    <div class="bl-scene"><div class="bl-gyro"><div class="bl-ring r1"></div><div class="bl-ring r2"></div><div class="bl-ring r3"></div><div class="bl-core">$</div></div></div>
+    <div class="bl-shadow" style="margin-left:auto;margin-right:auto"></div>
+  </div>
+  <div class="bl-text">
+    <div class="bl-title">Mis Finanzas</div>
+    <div class="bl-bar"></div>
+    <div class="bl-status" id="bootStatus">Abriendo tus datos…</div>
+  </div>
+</div>
+<div id="syncBar" aria-hidden="true"></div>
+<div id="barraEstado" aria-hidden="true"></div>
+<div id="capa" class="capa" role="dialog" aria-modal="true" aria-label="Bienvenida" hidden></div>
+<input type="file" id="archivoCopia" accept=".json,application/json" hidden />
+
+<canvas id="dots3dCanvas"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7.5V6a2 2 0 0 0-2-2H5.5A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20H19a2 2 0 0 0 2-2v-8.5a2 2 0 0 0-2-2H5.5A2.5 2.5 0 0 1 3 6.5"/><path d="M16.5 14h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><path d="M3 20.5h18"/><rect x="4.5" y="11" width="3.5" height="6.5" rx="1"/><rect x="10.25" y="4.5" width="3.5" height="13" rx="1"/><rect x="16" y="8" width="3.5" height="9.5" rx="1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-calplus" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 16.5v2A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5.5 3.5h10l4 4v11a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/><path d="M8 3.5v4.5h7V3.5M8 20.5v-6h8v6"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7l4-3.5L16 7"/><path d="M7.5 10.5H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19.5 10.5A7.5 7.5 0 0 0 6 6.5L4 8.5"/><path d="M4 4.5v4h4"/><path d="M4.5 13.5A7.5 7.5 0 0 0 18 17.5l2-2"/><path d="M20 19.5v-4h-4"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A2 2 0 0 1 5 4.5h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5.5 6.5 6.5L9 18.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5.5 8.5 12l6.5 6.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></symbol>
+</svg>
+
+<div id="appScroll">
+<div class="app-shell">
+  <header class="app-header" id="appHeader">
+    <h1 class="app-title">Mis Finanzas</h1>
+    <div class="hdr-actions">
+      <label class="month-pill" title="Mes que estás viendo">
+        <svg class="ic month-pill-ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+        <select id="monthSelect" aria-label="Mes que estás viendo"></select>
+        <svg class="ic month-pill-chev" aria-hidden="true"><use href="#i-down"/></svg>
+        <span id="cloudBadge" class="badge-warn cloud-badge" role="status" aria-live="polite">Iniciando...</span>
+      </label>
+      <div class="menu-wrap" id="dashMenuWrap">
+        <button type="button" class="icon-btn" id="dashMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="dashMenu" aria-label="Opciones del resumen" title="Opciones"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+        <div class="pop-menu" id="dashMenu" role="menu" hidden>
+          <button type="button" role="menuitem" data-dash-act="historial"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>Historial</span></button>
+          <button type="button" role="menuitem" data-dash-act="buscar"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Buscar</span></button>
+          <button type="button" role="menuitem" data-dash-act="importar"><svg class="ic" aria-hidden="true"><use href="#i-import"/></svg><span>Importar información</span></button>
+          <button type="button" role="menuitem" data-dash-act="cuadricula"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span>Cambiar cuadrícula</span></button>
+          <button type="button" role="menuitem" data-dash-act="nuevomes"><svg class="ic" aria-hidden="true"><use href="#i-calplus"/></svg><span>Nuevo mes</span></button>
+          <button type="button" role="menuitem" data-dash-act="respaldo"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><span>Guardar copia</span></button>
+          <button type="button" role="menuitem" data-dash-act="restaurar"><svg class="ic" aria-hidden="true"><use href="#i-restore"/></svg><span>Restaurar copia</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="quickAddInlinePanel" style="display:none;"></div>
+  <div id="newMonthInlinePanel" style="display:none;"></div>
+  <div id="allMonthsInlinePanel" style="display:none;"></div>
+
+  <main id="pages">
+    <!-- INICIO (dashboard) -->
+    <section id="view-inicio" class="page view-section" data-page="inicio" aria-label="Inicio">
+      <div id="avisoCopia" style="display:none;"></div>
+      <div id="dashLayoutEditor" hidden></div>
+      <div id="dashboard" class="dash"></div>
+    </section>
+
+    <!-- BUSCAR -->
+    <section id="view-buscar" class="page view-section detail" data-page="buscar" aria-label="Buscar">
+      <div class="page-head start"><button type="button" class="back-btn" data-back aria-label="Volver"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Atrás</span></button><h2>Buscar</h2></div>
+      <div id="buscarPage" class="buscar-page"></div>
+    </section>
+
+    <!-- IMPORTAR -->
+    <section id="view-importar" class="page view-section detail" data-page="importar" aria-label="Importar información">
+      <div class="page-head start"><button type="button" class="back-btn" data-back aria-label="Volver"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Atrás</span></button><h2>Importar información</h2></div>
+      <div id="importarPage" class="importar-page"></div>
+    </section>
+
+    <!-- BILLETERA -->
+    <section id="view-billetera" class="page view-section" data-page="billetera" aria-label="Billetera">
+      <div class="wallet-panel" id="walletPanel" aria-label="Mi Billetera"></div>
+    </section>
+
+    <!-- CUENTA (detalle) -->
+    <section id="view-cuenta" class="page view-section detail" data-page="cuenta" aria-label="Cuenta">
+      <div id="cuentaPage" class="cuenta-page"></div>
+    </section>
+
+    <!-- CALENDARIO -->
+    <section id="view-calendario" class="page view-section" data-page="calendario" aria-label="Calendario">
+      <div class="calendar-panel" id="calendarPanel" aria-label="Calendario de movimientos de la billetera"></div>
+    </section>
+
+    <!-- FLUJO POR CORTES -->
+    <section id="view-cortes" class="page view-section" data-page="cortes" aria-label="Flujo por cortes">
+      <div class="page-head"><h2>Flujo por Cortes</h2><span class="page-sub" id="cortesMonthName"></span></div>
+      <div class="flow-bridge" id="flowBridgeBar"></div>
+      <div class="filter-bar">
+        <div class="filter-search">
+          <input type="text" id="cutSearchInput" placeholder="Buscar cliente o gasto en los cortes..." />
+        </div>
+        <div class="filter-right">
+          <span id="simStatusBadge" style="display:none;" class="badge-warn">Simulación activa (👁️)</span>
+          <div class="filter-pills" id="cutFilterPills">
+            <span class="filter-pill active" data-filter="all">Todos</span>
+            <span class="filter-pill" data-filter="pending">Pendientes</span>
+            <span class="filter-pill" data-filter="done">Completados</span>
+          </div>
+        </div>
+      </div>
+      <div id="cutsContainer"></div>
+      <div class="month-total-banner" id="monthTotalBanner"></div>
+    </section>
+
+    <!-- INGRESOS Y EGRESOS -->
+    <section id="view-ingresos" class="page view-section" data-page="ingresos" aria-label="Ingresos y egresos">
+      <div class="page-head"><h2>Ingresos y Egresos</h2></div>
+      <div class="bento-grid kpi-ingresos">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Efectivo Disponible</span>
+            <button type="button" id="btnEditCash" class="sm" style="padding:2px 8px; font-size:0.72rem;">✎ Ajustar</button>
+          </div>
+          <div id="kpiCashContainer">
+            <div class="kpi-val num" id="kpiCash">—</div>
+          </div>
+          <div class="kpi-sub" id="kpiCashSub"></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>Ingresos del Mes</span><span class="pos">Fijos + Var.</span></div>
+          <div class="kpi-val pos num" id="kpiInc">—</div>
+          <div class="kpi-sub num" id="kpiIncSub"></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>Egresos + Fijos TC</span><span class="neg">Salidas Mes</span></div>
+          <div class="kpi-val neg num" id="kpiExp">—</div>
+          <div class="kpi-sub num" id="kpiExpSub"></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Utilidad Neta</span>
+            <span id="kpiNetBadge" class="badge-live">Superávit</span>
+          </div>
+          <div class="kpi-val pos num" id="kpiNet">—</div>
+          <div class="kpi-sub num" id="kpiNetSub"></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel cx" data-cx="ie-fixedInc">
+          <button type="button" class="cx-head panel-title" aria-expanded="false">
+            <span>Ingresos Fijos Mensuales</span>
+            <span class="cx-right"><span class="pos num" id="sumFixedInc">—</span><span class="cx-chev" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span></span>
+          </button>
+          <div class="cx-body"><div class="cx-inner">
+            <div id="fixedIncList"></div>
+            <div class="inline-add">
+              <input type="text" id="newFixIncName" placeholder="Nuevo cliente fijo..." />
+              <input type="text" inputmode="decimal" id="newFixIncAmt" placeholder="Monto" />
+              <button type="button" id="btnAddFixInc" class="sm primary">+ Agregar</button>
+            </div>
+          </div></div>
+        </div>
+        <div class="panel cx" data-cx="ie-varInc">
+          <button type="button" class="cx-head panel-title" aria-expanded="false">
+            <span>Ingresos Variables Mensuales</span>
+            <span class="cx-right"><span class="pos num" id="sumVarInc">—</span><span class="cx-chev" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span></span>
+          </button>
+          <div class="cx-body"><div class="cx-inner">
+            <div id="varIncList"></div>
+            <div class="inline-add">
+              <input type="text" id="newVarIncName" placeholder="Nuevo ingreso variable..." />
+              <input type="text" inputmode="decimal" id="newVarIncAmt" placeholder="Monto" />
+              <button type="button" id="btnAddVarInc" class="sm primary">+ Agregar</button>
+            </div>
+          </div></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel cx" data-cx="ie-monthExp">
+          <button type="button" class="cx-head panel-title" aria-expanded="false">
+            <span>Egresos Fijos y Variables del Mes</span>
+            <span class="cx-right"><span class="neg num" id="sumMonthExp">—</span><span class="cx-chev" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span></span>
+          </button>
+          <div class="cx-body"><div class="cx-inner">
+            <div id="monthExpList"></div>
+            <div class="inline-add">
+              <input type="text" id="newExpName" placeholder="Nuevo egreso..." />
+              <input type="text" inputmode="decimal" id="newExpAmt" placeholder="Monto" />
+              <button type="button" id="btnAddMonthExp" class="sm primary">+ Agregar</button>
+            </div>
+          </div></div>
+        </div>
+        <div class="panel cx" data-cx="ie-rec">
+          <button type="button" class="cx-head panel-title" aria-expanded="false">
+            <span>Cargos Fijos en Tarjetas</span>
+            <span class="cx-right"><span class="vio num" id="sumRecTc"></span><span class="cx-chev" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span></span>
+          </button>
+          <div class="cx-body"><div class="cx-inner">
+            <p class="hint-txt">Cargos que se repiten cada mes en tus tarjetas (suscripciones, seguros...). Se copian al crear un mes nuevo.</p>
+            <div id="recCardsBox"></div>
+            <h4 class="sub-h">AGREGAR CARGO FIJO</h4>
+            <div class="inline-add rec-add">
+              <select id="newRecCard" aria-label="Tarjeta del cargo fijo"></select>
+              <input type="text" id="newRecName" placeholder="Nuevo cargo fijo..." />
+              <input type="text" inputmode="decimal" id="newRecAmt" placeholder="Monto" />
+              <button type="button" id="btnAddRec" class="sm primary">+ Agregar</button>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRESUPUESTO -->
+    <section id="view-presupuesto" class="page view-section" data-page="presupuesto" aria-label="Presupuesto">
+      <div class="pres-panel" id="presPanel"></div>
+    </section>
+
+    <!-- TARJETAS -->
+    <section id="view-tarjetas" class="page view-section" data-page="tarjetas" aria-label="Tarjetas de crédito">
+      <div class="page-head">
+        <h2 id="cardsPanelTitle">Tarjetas de Crédito</h2>
+        <button type="button" id="btnAddNewCard" class="sm primary">+ Nueva Tarjeta</button>
+      </div>
+      <div class="page-sub-line num" id="cardsHeaderTotal"></div>
+      <div id="newCardInlinePanel" style="display:none; margin-bottom:14px;"></div>
+      <div class="cards-grid" id="cardsGrid"></div>
+    </section>
+
+    <!-- DEUDAS Y PRÉSTAMOS -->
+    <section id="view-deudas" class="page view-section" data-page="deudas" aria-label="Deudas y préstamos">
+      <div class="page-head">
+        <h2>Deudas y Préstamos</h2>
+        <div class="page-head-right">
+          <span class="badge-live" id="deudasMonthBadge">Mes Activo</span>
+          <button type="button" id="btnAddLoan" class="sm primary">+ Nuevo préstamo</button>
+        </div>
+      </div>
+      <div class="debt-tiles" id="deudasTiles"></div>
+      <div id="newLoanInlinePanel" style="display:none; margin-bottom:14px;"></div>
+      <div class="cards-grid loans-grid" id="loansGrid"></div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section id="view-historial" class="page view-section detail" data-page="historial" aria-label="Historial">
+      <div class="page-head start"><button type="button" class="back-btn" data-back aria-label="Volver"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Atrás</span></button><h2>Historial</h2></div>
+      <div class="panel">
+        <div class="panel-title">
+          <span>Historial de Cambios</span>
+          <div id="histHeaderActions" class="hist-actions"></div>
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- MÁS -->
+    <section id="view-mas" class="page view-section" data-page="mas" aria-label="Más opciones">
+      <div class="page-head"><h2>Más</h2></div>
+      <div class="more-meta" id="cuadreMeta">Abriendo tus datos…</div>
+      <h3 class="sec-title">Secciones</h3>
+      <div class="more-list list-card">
+          <button type="button" class="more-item" data-route="presupuesto"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></span><span class="more-txt">Presupuesto<small>Gastado vs presupuestado por categoría</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" data-route="ingresos"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg></span><span class="more-txt">Ingresos y egresos<small>Plan del mes y cargos fijos en tarjetas</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" data-route="tarjetas"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg></span><span class="more-txt">Tarjetas<small>Saldos, cupo disponible y pagos</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" data-route="deudas"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-bank"/></svg></span><span class="more-txt">Deudas y préstamos<small>Cuotas, abonos y amortización</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" data-route="calendario"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span><span class="more-txt">Calendario<small>Movimientos de la billetera por día</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
+      <h3 class="sec-title">Herramientas</h3>
+      <div class="more-list list-card">
+          <button type="button" class="more-item" id="btnMasNuevo" data-mas-proxy="#dockAdd"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="more-txt">Nuevo movimiento<small>Registrar un ingreso, egreso o transferencia</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" id="btnQuickAdd"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span class="more-txt">Registro rápido<small>Cortes, plan del mes o abono a tarjeta</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" id="btnNewMonth"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-calplus"/></svg></span><span class="more-txt">Nuevo mes<small>Hereda el saldo final del Corte 2 anterior</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" id="btnAllMonths"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></span><span class="more-txt">Meses guardados<small>Abrir o eliminar meses</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" id="btnExport"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg></span><span class="more-txt">Guardar copia<small id="estadoCopia">Un archivo para Archivos o iCloud</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" id="btnImport"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-restore"/></svg></span><span class="more-txt">Restaurar copia<small>Abrir un archivo guardado</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" id="btnToggle3D" aria-pressed="true"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="more-txt">Fondo 3D<small id="toggle3DState">Activado</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" data-mas-proxy="#dashMenu [data-dash-act=historial]"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg></span><span class="more-txt">Historial<small>Cambios guardados, para deshacerlos</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" data-mas-proxy="#dashMenu [data-dash-act=buscar]"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span><span class="more-txt">Buscar<small>Movimientos, cuentas y tarjetas</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" data-mas-proxy="#dashMenu [data-dash-act=importar]"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-import"/></svg></span><span class="more-txt">Importar información<small>Pegar o subir movimientos</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button type="button" class="more-item" data-mas-pre="#dock-inicio" data-mas-proxy="#dashMenu [data-dash-act=cuadricula]"><span class="more-ic"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></span><span class="more-txt">Cambiar cuadrícula<small>Ordenar los bloques de Inicio</small></span><svg class="ic more-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
+    </section>
+  </main>
+</div>
+</div>
+
+<nav class="dock" id="dock" aria-label="Secciones">
+  <button type="button" class="dock-item" data-route="inicio" id="dock-inicio"><svg class="ic dock-ic" aria-hidden="true"><use href="#i-home"/></svg><span class="dock-lbl">Inicio</span></button>
+  <button type="button" class="dock-item" data-route="billetera" id="dock-billetera"><svg class="ic dock-ic" aria-hidden="true"><use href="#i-wallet"/></svg><span class="dock-lbl">Billetera</span></button>
+  <button type="button" class="dock-item dock-add" id="dockAdd" aria-label="Nuevo movimiento"><span class="dock-add-btn"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="dock-lbl">Nuevo</span></button>
+  <button type="button" class="dock-item" data-route="cortes" id="dock-cortes"><svg class="ic dock-ic" aria-hidden="true"><use href="#i-flow"/></svg><span class="dock-lbl">Flujo</span></button>
+  <button type="button" class="dock-item" data-route="tarjetas" id="dock-tarjetas"><svg class="ic dock-ic" aria-hidden="true"><use href="#i-card"/></svg><span class="dock-lbl">Tarjetas</span></button>
+    <button type="button" class="dock-item" data-route="mas" id="dock-mas"><svg class="ic dock-ic" aria-hidden="true"><use href="#i-more"/></svg><span class="dock-lbl">Más</span></button>
+</nav>
+
+<div class="sheet-overlay" id="txSheet" hidden></div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="js/db.js"></script>
+<script src="js/fondo.js"></script>
+<script src="js/app.js"></script>
+<script src="js/copias.js"></script>
+<script src="js/inicio.js"></script>
+</body>
+</html>
